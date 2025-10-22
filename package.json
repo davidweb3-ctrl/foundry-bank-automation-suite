@@ -1,0 +1,39 @@
+{
+  "name": "foundry-bank-automation-suite",
+  "version": "1.0.0",
+  "description": "A Foundry-based bank contract automation system supporting ChainLink, Gelato, and OpenZeppelin Defender",
+  "main": "index.js",
+  "scripts": {
+    "test": "forge test",
+    "deploy": "forge script script/DeployBank.s.sol --rpc-url sepolia --broadcast --verify",
+    "simulate": "forge script script/SimulateDeposit.s.sol --rpc-url sepolia --broadcast",
+    "chainlink": "forge script script/chainlink/RegisterUpkeep.s.sol --rpc-url sepolia --broadcast",
+    "gelato": "node script/gelato/GelatoCreateTask.mjs",
+    "defender": "node script/defender/DefenderAction.mjs",
+    "coverage": "forge coverage"
+  },
+  "keywords": [
+    "solidity",
+    "foundry",
+    "chainlink",
+    "gelato",
+    "defender",
+    "automation",
+    "defi",
+    "banking"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "@gelatonetwork/relay-sdk": "^3.0.0",
+    "@openzeppelin/defender-sdk": "^1.7.0",
+    "dotenv": "^16.3.1",
+    "ethers": "^6.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.8.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

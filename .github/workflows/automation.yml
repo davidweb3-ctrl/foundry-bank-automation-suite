@@ -1,0 +1,77 @@
+name: Bank Automation Monitor
+
+on:
+  schedule:
+    # 每5分钟检查一次
+    - cron: '*/5 * * * *'
+  workflow_dispatch: # 手动触发
+
+jobs:
+  check-and-execute:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        
+    - name: Install dependencies
+      run: |
+        npm install ethers dotenv
+        
+    - name: Check Bank Contract
+      env:
+        SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+        PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+        BANK_ADDRESS: ${{ secrets.BANK_ADDRESS }}
+      run: |
+        node -e "
+        const { ethers } = require('ethers');
+        
+        const provider = new ethers.JsonRpcProvider(process.env.SEPOLIA_RPC_URL);
+        const wallet = new ethers.Wallet(process.env.PRIVATE_KEY, provider);
+        const bank = new ethers.Contract(process.env.BANK_ADDRESS, [
+          'function getBalance() external view returns (uint256)',
+          'function threshold() external view returns (uint256)',
+          'function autoTransfer() external'
+        ], wallet);
+        
+        async function checkAndExecute() {
+          try {
+            const [balance, threshold] = await Promise.all([
+              bank.getBalance(),
+              bank.threshold()
+            ]);
+            
+            console.log('Balance:', ethers.formatEther(balance), 'ETH');
+            console.log('Threshold:', ethers.formatEther(threshold), 'ETH');
+            
+            if (balance >= threshold) {
+              console.log('Executing auto transfer...');
+              const tx = await bank.autoTransfer();
+              console.log('Transaction sent:', tx.hash);
+              await tx.wait();
+              console.log('Auto transfer completed');
+            } else {
+              console.log('Balance below threshold, no action needed');
+            }
+          } catch (error) {
+            console.error('Error:', error.message);
+            process.exit(1);
+          }
+        }
+        
+        checkAndExecute();
+        "
+        
+    - name: Notify on success
+      if: success()
+      run: echo "✅ Automation check completed successfully"
+      
+    - name: Notify on failure
+      if: failure()
+      run: echo "❌ Automation check failed"
